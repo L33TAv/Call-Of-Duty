@@ -1,7 +1,7 @@
 import express from "express";
+import ERROR_CODES from "../constants/errorCodes.js";
 import * as dutiesRepository from "../db/dutiesDB.js";
 import { validate } from "../middleware/validate.js";
-
 import {
 	dutySchema,
 	getDutySchema,
@@ -57,9 +57,11 @@ dutiesRouter.get(
 		if (!dutyFound) {
 			req.log.warn({ dutyId }, "request failed. duty id wasn't found.");
 
-			return res
-				.status(404)
-				.json({ status: "error", message: "duty was not found." });
+			return res.status(404).json({
+				status: "error",
+				message: "duty was not found.",
+				code: ERROR_CODES.NOT_FOUND,
+			});
 		}
 
 		req.log.info({ dutyFound }, "duty found successfully.");
@@ -89,16 +91,22 @@ dutiesRouter.delete(
 		if (existingDuty?.status === "scheduled") {
 			req.log.warn({ dutyId }, "delete request failed. duty was scheduled.");
 
-			return res
-				.status(409)
-				.json({ status: "error", message: "scheduled duty can't be deleted." });
+			return res.status(409).json({
+				status: "error",
+				message: "scheduled duty can't be deleted.",
+				code: ERROR_CODES.RESOURCE_LOCKED,
+			});
 		}
 
 		req.log.warn({ dutyId }, "request failed. duty id wasn't found.");
 
 		return res
 			.status(404)
-			.json({ status: "error", message: "duty wasn't found." });
+			.json({
+				status: "error",
+				message: "duty wasn't found.",
+				code: ERROR_CODES.NOT_FOUND,
+			});
 	},
 );
 
@@ -119,15 +127,18 @@ dutiesRouter.patch(
 			return res.status(404).json({
 				status: "error",
 				message: "duty wasn't found.",
+				code: ERROR_CODES.NOT_FOUND,
 			});
 		}
 
 		if (dutyFound.status === "scheduled") {
 			req.log.warn({ dutyId }, "patch request failed. duty was scheduled.");
 
-			return res
-				.status(409)
-				.json({ status: "error", message: "scheduled duty can't be changed." });
+			return res.status(409).json({
+				status: "error",
+				message: "scheduled duty can't be changed.",
+				code: ERROR_CODES.RESOURCE_LOCKED,
+			});
 		}
 
 		const mergedData = {
@@ -152,14 +163,24 @@ dutiesRouter.patch(
 		const updatedDuty = await dutiesRepository.updateById(dutyId, patchedDuty);
 
 		if (!updatedDuty) {
-			req.log.warn(
-				{ dutyId },
-				"patch request failed. duty wasn't found or can't be changed.",
-			);
+			const existingDuty = await dutiesRepository.findById(dutyId);
+
+			if (existingDuty?.status === "scheduled") {
+				req.log.warn({ dutyId }, "patch request failed. duty was scheduled.");
+
+				return res.status(409).json({
+					status: "error",
+					message: "scheduled duty can't be changed.",
+					code: ERROR_CODES.RESOURCE_LOCKED,
+				});
+			}
+
+			req.log.warn({ dutyId }, "patch request failed. duty wasn't found.");
 
 			return res.status(404).json({
 				status: "error",
-				message: "duty wasn't found or can't be changed.",
+				message: "duty wasn't found.",
+				code: ERROR_CODES.NOT_FOUND,
 			});
 		}
 

@@ -1,4 +1,5 @@
 import express from "express";
+import ERROR_CODES from "./constants/errorCodes.js";
 import { getClient } from "./db/client.js";
 import errorHandler from "./middleware/errorHandler.js";
 import { logger, loggerMiddleware } from "./middleware/logger.js";
@@ -38,9 +39,11 @@ export function createApp() {
 				{ url: req.originalUrl, method: req.method, err },
 				`An error occurred when checking db health.`,
 			);
-			res
-				.status(500)
-				.json({ status: "error", message: "Internal server error" });
+			res.status(500).json({
+				status: "error",
+				message: "Internal server error",
+				code: ERROR_CODES.SERVER_ERROR,
+			});
 		}
 	});
 

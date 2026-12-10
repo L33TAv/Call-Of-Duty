@@ -1,4 +1,5 @@
 import express from "express";
+import ERROR_CODES from "../constants/errorCodes.js";
 import * as soldiersRepository from "../db/soldiersDB.js";
 import { validate } from "../middleware/validate.js";
 import {
@@ -61,9 +62,11 @@ soldiersRouter.get(
 				"request failed. soldier id wasn't found.",
 			);
 
-			return res
-				.status(404)
-				.json({ status: "error", message: "soldier wasn't found." });
+			return res.status(404).json({
+				status: "error",
+				message: "soldier wasn't found.",
+				code: ERROR_CODES.NOT_FOUND,
+			});
 		}
 
 		req.log.info({ soldierId }, "soldier found successfully.");
@@ -104,9 +107,11 @@ soldiersRouter.delete(
 				"delete request failed. soldier wasn't found.",
 			);
 
-			return res
-				.status(404)
-				.json({ status: "error", message: "soldier wasn't found" });
+			return res.status(404).json({
+				status: "error",
+				message: "soldier wasn't found",
+				code: ERROR_CODES.NOT_FOUND,
+			});
 		}
 
 		req.log.info(
@@ -144,6 +149,7 @@ soldiersRouter.patch(
 			return res.status(404).json({
 				status: "error",
 				message: "soldier wasn't found or couldn't be changed",
+				code: ERROR_CODES.NOT_FOUND,
 			});
 		}
 
@@ -180,6 +186,7 @@ soldiersRouter.put(
 			return res.status(404).json({
 				status: "error",
 				message: "soldier wasn't found or couldn't be changed",
+				code: ERROR_CODES.NOT_FOUND,
 			});
 		}
 
